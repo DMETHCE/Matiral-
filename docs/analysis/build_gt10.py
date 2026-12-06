@@ -52,11 +52,20 @@ def verdict(x,date,amt):
     if ex: return 'תקין','סומן EXTRA - חריגת סכום'
     if mon: return 'שגיאה','סומן MONITOR אחרי התיקון'
     return 'לבדיקה','ללא סימון (לא MONITOR ולא EXTRA)'
+def outcome(x,r,t,date):
+    inv_st=s(r[11]) if r else ''; set_st=s(r[3]) if r else ''; our=s(t[1]) if t else ''
+    if (t and s(t[15])=='X') or inv_st in ('בוטלה','נמחק'): return 'סטורנו / בוטל'
+    if set_st=='נדחה' or our in ('01','02','03','06'): return 'נדחה'
+    if date is None: return 'טרם טופל'
+    if s(x[17]): return 'עבר אוטומטית'
+    if r and s(r[13]): return 'חשבונית ידנית'
+    return 'פתוח'
+CUT=dt.datetime(2026,5,14)
 rows=[]
 for q,x,r,t,date,amt in pop:
     track,why=classify(q,x,r,amt); res,expl=verdict(x,date,amt)
     if q in cs_official: res,expl='מסלול נפרד','מסלול שירותי מחשוב - מונה וסימון משלו'
-    rows.append(dict(q=q,track=track,why=why,res=res,expl=expl,date=d(x[1]),amt=amt,
+    rows.append(dict(q=q,track=track,why=why,res=res,expl=expl,outc=outcome(x,r,t,date),date=d(x[1]),amt=amt,
         band='10K–50K' if amt<=50000 else '50K–100K' if amt<=100000 else 'מעל 100K',
         bukrs=s(x[23]), numer=s(x[24]), mon='X' if s(x[25])=='X' else '', extra='X' if s(x[29])=='X' else '',
         csnum=int(num(x[26])) or '', csmon='X' if s(x[27])=='X' else '', pblock=s(x[28]),
@@ -97,7 +106,13 @@ line("סומנו MONITOR (בקרה מפצה)", lambda r:r['mon']=='X'); line("ס
 line("ללא תאריך רישום (טרם טופל)", lambda r:r['date'] is None)
 r0+=1
 line("תוצאה: תקין", lambda r:r['res']=='תקין'); line("תוצאה: שגיאה (התקלה - MONITOR במקום EXTRA)", lambda r:r['res']=='שגיאה'); line("תוצאה: לבדיקה", lambda r:r['res']=='לבדיקה'); line("תוצאה: טרם טופל", lambda r:r['res']=='טרם טופל')
-r0+=1
+r0+=2; put(r0,1,"תוצאת המסלול - מסלול ירוק רגיל בלבד (ללא חשודים וללא שירותי מחשוב)",bold=True,size=11); r0+=1
+for c,h in enumerate(["תוצאה","מ-01.01.2026","מ-14.05.2026"],1): put(r0,c,h,bold=True,fill=H).font=HF
+OUTS=['עבר אוטומטית','חשבונית ידנית','סטורנו / בוטל','נדחה','פתוח','טרם טופל']
+for k in OUTS+['סה"כ']:
+    r0+=1; f=(lambda r,k=k: True) if k=='סה"כ' else (lambda r,k=k: r['outc']==k)
+    put(r0,1,k,bold=(k=='סה"כ')); put(r0,2,sum(1 for r in reg if f(r)),bold=(k=='סה"כ')); put(r0,3,sum(1 for r in reg if f(r) and r['date'] and dt.datetime(r['date'].year,r['date'].month,r['date'].day)>=CUT),bold=(k=='סה"כ'))
+r0+=1; put(r0,1,"'עבר אוטומטית' = חשבונית ב-GRPO_DET · 'חשבונית ידנית' = חשבונית בדוח הספק בלבד · 'נדחה' = דוח ספק 'נדחה' או סטטוס 01/02/03/06 אצלנו"); r0+=1
 line("עם חשבונית לוגיסטית (דוח ספק)", lambda r:bool(r['r_inv'])); line("שולמו (דוח ספק)", lambda r:r['r_invst']=='שולמה'); line("נדחו (דוח ספק 'נדחה' או סטטוס 01/02/03/06)", lambda r:r['r_setst']=='נדחה' or r['our'][:2] in ('01','02','03','06'))
 line("בוטלו / סטורנו", lambda r:r['our_rev']=='X' or r['r_invst'] in ('בוטלה','נמחק')); line("עברו אוטומטית (חשבונית ב-GRPO_DET)", lambda r:bool(r['g_belnr']))
 line("עם חשבונית בדוח אבל 07 אצלנו", lambda r:bool(r['r_inv']) and r['our'].startswith('07'))
@@ -112,7 +127,7 @@ for t in ["עד 14.04.2026 - תקרה 50,000; סטים 10K–50K סומנו MONI
 for i,w in enumerate([58,12,16,24,24],1): ws.column_dimensions[get_column_letter(i)].width=w
 # ---- sheet 2: data ----
 ws2=wb.create_sheet("נתונים"); ws2.sheet_view.rightToLeft=True
-cols=[("סט",'q',11),("מסלול",'track',22),("סיבת החשד",'why',44),("תוצאה",'res',10),("הסבר התוצאה",'expl',40),
+cols=[("סט",'q',11),("מסלול",'track',22),("סיבת החשד",'why',44),("תוצאה",'res',10),("הסבר התוצאה",'expl',40),("תוצאת המסלול",'outc',14),
       ("תאריך רישום GRPO",'date',12),("סכום ₪",'amt',12),("טווח",'band',10),("קוד חברה",'bukrs',8),("ספק",'vendor',28),("מס' ספק",'vnum',10),("הזמנת רכש",'po',12),("תיאור הבקשה",'desc',30),("טקסט הזמנה",'potxt',34),("דורש",'requester',14),
       ("MONITOR",'mon',8),("EXTRA",'extra',7),("נומרטור",'numer',8),("CS נומרטור",'csnum',9),("CS monitor",'csmon',9),("חסימת תשלום",'pblock',8),
       ("חשבונית אוטומטית (GRPO)",'g_belnr',13),("שנה (GRPO)",'g_gjahr',8),("טובין (GRPO)",'g_mblnr',12),("סמן GR ידני",'grind',8),
