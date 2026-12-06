@@ -84,6 +84,7 @@ for r in rows:
     if g is None: g='שירותי מחשוב' if r['track']!='מסלול ירוק רגיל' else 'מסלול ירוק רגיל'; srcc='אוטומטי'
     r['auto']=r['track']; r['track']=g; r['cls']=('נבדק ידנית' if srcc=='ידני' else 'אוטומטי')
     if g=='שירותי מחשוב': r['res'],r['expl']='מסלול נפרד','שירותי מחשוב - לא נמדד במסלול הירוק'
+n_it=sum(1 for r in rows if r['track']=='שירותי מחשוב'); rows=[r for r in rows if r['track']=='מסלול ירוק רגיל']
 order={'שירותי מחשוב':1,'מסלול ירוק רגיל':0}
 rows.sort(key=lambda r:(order[r['track']], -r['amt']))
 C=collections.Counter
@@ -101,21 +102,21 @@ def put(r,c,v,bold=False,fill=None,size=10,numfmt=None):
     if isinstance(v,(int,float)) and not isinstance(v,bool): x.number_format='#,##0'
     return x
 reg=[r for r in rows if r['track']=='מסלול ירוק רגיל']; off=[r for r in rows if r['track']=='שירותי מחשוב']
-r0=1; put(r0,1,"סטים מעל 10,000 ₪ שנרשמו מ-01.01.2026 — מסלול ירוק רגיל, ללא נותני שירותי מחשוב (סיווג אחרי בדיקה ידנית של משה)",bold=True,size=12); r0+=2
-hdr=["","מסלול ירוק רגיל","שירותי מחשוב (הוצאו)","סה\"כ בטבלה"]
+r0=1; put(r0,1,"סטים מעל 10,000 ₪ במסלול הירוק הרגיל שנרשמו מ-01.01.2026 (נותני שירותי מחשוב הוסרו מהקובץ)",bold=True,size=12); r0+=2
+hdr=["","סטים"]
 for c,h in enumerate(hdr,1): put(r0,c,h,bold=True,fill=H).font=HF
 def line(label,f):
-    global r0; r0+=1; put(r0,1,label); put(r0,2,sum(1 for r in reg if f(r)),bold=True); put(r0,3,sum(1 for r in off if f(r)),fill=PUR); put(r0,4,sum(1 for r in rows if f(r)))
+    global r0; r0+=1; put(r0,1,label); put(r0,2,sum(1 for r in reg if f(r)))
 line("סטים", lambda r:True)
 line("סכום כולל ₪", lambda r:False)  # placeholder, overwrite
-put(r0,2,round(sum(r['amt'] for r in reg)),bold=True); put(r0,3,round(sum(r['amt'] for r in off)),fill=PUR); put(r0,4,round(sum(r['amt'] for r in rows)))
+put(r0,2,round(sum(r['amt'] for r in reg)))
 line("  10,000–50,000", lambda r:r['band']=='10K–50K'); line("  50,000–100,000", lambda r:r['band']=='50K–100K'); line("  מעל 100,000", lambda r:r['band']=='מעל 100K')
 r0+=1
 line("סומנו MONITOR (בקרה מפצה)", lambda r:r['mon']=='X'); line("סומנו EXTRA (חריגת סכום)", lambda r:r['extra']=='X'); line("ללא שום סימון", lambda r:not r['mon'] and not r['extra'] and not r['csnum'] and not r['csmon'])
 line("ללא תאריך רישום (טרם טופל)", lambda r:r['date'] is None)
 r0+=1
 line("תוצאה: תקין", lambda r:r['res']=='תקין'); line("תוצאה: שגיאה (התקלה - MONITOR במקום EXTRA)", lambda r:r['res']=='שגיאה'); line("תוצאה: לבדיקה", lambda r:r['res']=='לבדיקה'); line("תוצאה: טרם טופל", lambda r:r['res']=='טרם טופל')
-r0+=2; put(r0,1,"תוצאת המסלול - מסלול ירוק רגיל בלבד (ללא חשודים וללא שירותי מחשוב)",bold=True,size=11); r0+=1
+r0+=2; put(r0,1,"תוצאת המסלול",bold=True,size=11); r0+=1
 for c,h in enumerate(["תוצאה","מ-01.01.2026 סה\"כ","  מזה סומנו EXTRA (תקין)","  מזה סומנו MONITOR בטעות (שגיאה)","מ-14.05.2026 סה\"כ","  מזה סומנו EXTRA (תקין)","  מזה סומנו MONITOR בטעות (שגיאה)"],1): put(r0,c,h,bold=True,fill=H).font=HF
 OUTS=['עבר אוטומטית','חשבונית ידנית','סטורנו / בוטל','נדחה','פתוח','טרם טופל']
 def after(r): return r['date'] is not None and dt.datetime(r['date'].year,r['date'].month,r['date'].day)>=CUT
@@ -129,27 +130,26 @@ r0+=1; put(r0,1,"'עבר אוטומטית' = חשבונית ב-GRPO_DET · 'חש
 line("עם חשבונית לוגיסטית (דוח ספק)", lambda r:bool(r['r_inv'])); line("שולמו (דוח ספק)", lambda r:r['r_invst']=='שולמה'); line("נדחו (דוח ספק 'נדחה' או סטטוס 01/02/03/06)", lambda r:r['r_setst']=='נדחה' or r['our'][:2] in ('01','02','03','06'))
 line("בוטלו / סטורנו", lambda r:r['our_rev']=='X' or r['r_invst'] in ('בוטלה','נמחק')); line("עברו אוטומטית (חשבונית ב-GRPO_DET)", lambda r:bool(r['g_belnr']))
 line("עם חשבונית בדוח אבל 07 אצלנו", lambda r:bool(r['r_inv']) and r['our'].startswith('07'))
-r0+=2; put(r0,1,"איך נקבעה הקבוצה",bold=True,size=11); r0+=1
-for t in ["• 'שירותי מחשוב' = סימון computer service ב-GRPO_DET (294) + 145 סטים שמשה בדק וסיווג ידנית כמסלול מחשוב", "• 'מסלול ירוק רגיל' = כל השאר (625 אוטומטי) + 41 סטים שהיו בחשד ומשה בדק ואישר כרגיל", "• עמודה 'סיווג' בגיליון הנתונים: אוטומטי / נבדק ידנית. עמודה 'סיווג אוטומטי מקורי' שומרת את הסיווג לפני הבדיקה."]:
-    put(r0,1,t); r0+=1
+r0+=2; put(r0,1,"מה לא בקובץ",bold=True,size=11); r0+=1
+put(r0,1,f"{n_it} סטים של נותני שירותי מחשוב הוסרו (סימון computer service ב-GRPO_DET, או סיווג ידני של משה). 41 סטים שהיו בחשד נבדקו ואושרו כמסלול רגיל - הם בקובץ, עמודה 'סיווג' = נבדק ידנית."); r0+=1
 r0+=1; r0+=1; put(r0,1,"ציר הזמן",bold=True,size=11); r0+=1
 for t in ["עד 14.04.2026 - תקרה 50,000; סטים 10K–50K סומנו MONITOR כחוק","15.04.2026 - עדכון: סטים מעל 10K מסומנים EXTRA. התקלה: חלקם סומנו MONITOR","01.12.2026 - תיקון התקלה. מאז: אפס MONITOR מעל 10K"]:
     put(r0,1,t); r0+=1
 for i,w in enumerate([58,16,20,16,24,16,22],1): ws.column_dimensions[get_column_letter(i)].width=w
 # ---- sheet 2: data ----
 ws2=wb.create_sheet("נתונים"); ws2.sheet_view.rightToLeft=True
-cols=[("סט",'q',11),("קבוצה",'track',16),("סיווג",'cls',11),("סיווג אוטומטי מקורי",'auto',22),("סיבת החשד המקורי",'why',40),("תוצאה",'res',10),("הסבר התוצאה",'expl',40),("תוצאת המסלול",'outc',14),
+cols=[("סט",'q',11),("סיווג",'cls',11),("תוצאה",'res',10),("הסבר התוצאה",'expl',40),("תוצאת המסלול",'outc',14),
       ("תאריך רישום GRPO",'date',12),("סכום ₪",'amt',12),("טווח",'band',10),("קוד חברה",'bukrs',8),("ספק",'vendor',28),("מס' ספק",'vnum',10),("הזמנת רכש",'po',12),("תיאור הבקשה",'desc',30),("טקסט הזמנה",'potxt',34),("דורש",'requester',14),
       ("MONITOR",'mon',8),("EXTRA",'extra',7),("נומרטור",'numer',8),("CS נומרטור",'csnum',9),("CS monitor",'csmon',9),("חסימת תשלום",'pblock',8),
       ("חשבונית אוטומטית (GRPO)",'g_belnr',13),("שנה (GRPO)",'g_gjahr',8),("טובין (GRPO)",'g_mblnr',12),("סמן GR ידני",'grind',8),
       ("חשבונית לוגיסטית (דוח)",'r_inv',13),("חשבונית ספק (דוח)",'r_vinv',12),("סטטוס חשבונית (דוח)",'r_invst',14),("סטטוס סט (דוח)",'r_setst',18),("סטטוס מערכת (דוח)",'r_sysst',14),("פעילות אחרונה (דוח)",'r_act',16),
       ("תאריך מסמך (דוח)",'r_doc',12),("תאריך חשבונית ספק",'r_vdate',12),("תאריך פעילות",'r_actdate',12),("תאריך פירעון",'r_due',12),
       ("הסטטוס שלנו",'our',28),("חשבונית אצלנו",'our_inv',12),("שולם אצלנו",'our_paid',8),("סטורנו אצלנו",'our_rev',8),("סיבת סטורנו",'our_stgrd',8)]
-ws2.cell(row=1,column=1,value=f"{len(rows)} סטים מעל 10,000 ₪ מ-01.01.2026 — {len(reg)} מסלול ירוק רגיל · {len(off)} שירותי מחשוב (סגול, הוצאו מהסיכום) · עמודה 'תוצאה' צבועה").font=Font(name=F,bold=True,size=11)
+ws2.cell(row=1,column=1,value=f"{len(rows)} סטים מעל 10,000 ₪ במסלול הירוק הרגיל מ-01.01.2026 · ללא נותני שירותי מחשוב · עמודה 'תוצאה' צבועה").font=Font(name=F,bold=True,size=11)
 for c,(h,k,w) in enumerate(cols,1):
     x=ws2.cell(row=3,column=c,value=h); x.fill=H; x.font=HF; x.border=B; x.alignment=Alignment(horizontal="center",vertical="center",wrap_text=True); ws2.column_dimensions[get_column_letter(c)].width=w
 for i,r in enumerate(rows,4):
-    rowfill = PUR if r['track']=='שירותי מחשוב' else None
+    rowfill = None
     for c,(h,k,w) in enumerate(cols,1):
         v=r[k]; x=ws2.cell(row=i,column=c,value=v); x.font=Font(name=F,size=9); x.border=B
         x.alignment=Alignment(horizontal="center" if isinstance(v,(int,float,dt.date)) and not isinstance(v,bool) else "right",vertical="top",wrap_text=False)
