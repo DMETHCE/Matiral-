@@ -55,7 +55,7 @@ def verdict(x,r,t,date):
 rows=[]
 for q,x,r,t,date,amt in kept:
     res,expl=verdict(x,r,t,date)
-    rows.append(dict(q=q,res=res,expl=expl,date=d(x[1]),amt=amt,
+    rows.append(dict(q=q,res=res,expl=expl,date=d(x[1]),time=(x[2].strftime('%H:%M:%S') if hasattr(x[2],'strftime') else s(x[2])),amt=amt,
         band='עד 1,000' if amt<=1000 else '1,000–5,000' if amt<=5000 else '5,000–10,000',
         bukrs=s(x[23]), numer=s(x[24]), mon='X' if s(x[25])=='X' else '', extra='X' if s(x[29])=='X' else '', pblock=s(x[28]),
         g_mblnr=s(x[9]), g_belnr=s(x[17]), g_gjahr=s(x[18]) if s(x[18]) not in ('0000','') else '', grind=s(x[11]), req=s(x[3]),
@@ -110,8 +110,8 @@ for t in ["הסכום: מדוח הספק; אם חסר - WRBTR מ-GRPO_DET. סט 
     put(r0,1,t); r0+=1
 for i,w in enumerate([58,16,16,18,16,16,18],1): ws.column_dimensions[get_column_letter(i)].width=w
 ws2=wb.create_sheet("נתונים"); ws2.sheet_view.rightToLeft=True
-cols=[("סט",'q',11),("תוצאה",'res',14),("הסבר התוצאה",'expl',40),("תאריך רישום GRPO",'date',12),("סכום ₪",'amt',10),("טווח",'band',12),("קוד חברה",'bukrs',8),("ספק",'vendor',28),("מס' ספק",'vnum',10),("הזמנת רכש",'po',12),("תיאור הבקשה",'desc',30),("טקסט הזמנה",'potxt',34),("דורש",'requester',14),
-      ("MONITOR",'mon',8),("EXTRA",'extra',7),("נומרטור",'numer',8),("חסימת תשלום",'pblock',8),
+cols=[("סט",'q',11),("תוצאה",'res',14),("הסבר התוצאה",'expl',40),("תאריך רישום במסלול",'date',12),("שעת רישום",'time',9),("סכום ₪",'amt',10),("טווח",'band',12),("קוד חברה",'bukrs',8),("ספק",'vendor',28),("מס' ספק",'vnum',10),("הזמנת רכש",'po',12),("תיאור הבקשה",'desc',30),("טקסט הזמנה",'potxt',34),("דורש",'requester',14),
+      ("סמן בקרה מפצה (MONITOR)",'mon',11),("סמן מעל 10K (EXTRA)",'extra',10),("נומרטור",'numer',8),("חסימת תשלום",'pblock',8),
       ("חשבונית אוטומטית (GRPO)",'g_belnr',13),("שנה (GRPO)",'g_gjahr',8),("טובין (GRPO)",'g_mblnr',12),("סמן GR ידני",'grind',8),
       ("חשבונית לוגיסטית (דוח)",'r_inv',13),("חשבונית ספק (דוח)",'r_vinv',12),("סטטוס חשבונית (דוח)",'r_invst',14),("סטטוס סט (דוח)",'r_setst',18),("סטטוס מערכת (דוח)",'r_sysst',14),("פעילות אחרונה (דוח)",'r_act',16),
       ("תאריך מסמך (דוח)",'r_doc',12),("תאריך חשבונית ספק",'r_vdate',12),("תאריך פעילות",'r_actdate',12),("תאריך פירעון",'r_due',12),
