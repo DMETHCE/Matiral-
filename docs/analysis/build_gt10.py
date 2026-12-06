@@ -107,11 +107,15 @@ line("ללא תאריך רישום (טרם טופל)", lambda r:r['date'] is Non
 r0+=1
 line("תוצאה: תקין", lambda r:r['res']=='תקין'); line("תוצאה: שגיאה (התקלה - MONITOR במקום EXTRA)", lambda r:r['res']=='שגיאה'); line("תוצאה: לבדיקה", lambda r:r['res']=='לבדיקה'); line("תוצאה: טרם טופל", lambda r:r['res']=='טרם טופל')
 r0+=2; put(r0,1,"תוצאת המסלול - מסלול ירוק רגיל בלבד (ללא חשודים וללא שירותי מחשוב)",bold=True,size=11); r0+=1
-for c,h in enumerate(["תוצאה","מ-01.01.2026","מ-14.05.2026"],1): put(r0,c,h,bold=True,fill=H).font=HF
+for c,h in enumerate(["תוצאה","מ-01.01.2026 סה\"כ","  מזה סומנו EXTRA (תקין)","  מזה סומנו MONITOR בטעות (שגיאה)","מ-14.05.2026 סה\"כ","  מזה סומנו EXTRA (תקין)","  מזה סומנו MONITOR בטעות (שגיאה)"],1): put(r0,c,h,bold=True,fill=H).font=HF
 OUTS=['עבר אוטומטית','חשבונית ידנית','סטורנו / בוטל','נדחה','פתוח','טרם טופל']
+def after(r): return r['date'] is not None and dt.datetime(r['date'].year,r['date'].month,r['date'].day)>=CUT
 for k in OUTS+['סה"כ']:
-    r0+=1; f=(lambda r,k=k: True) if k=='סה"כ' else (lambda r,k=k: r['outc']==k)
-    put(r0,1,k,bold=(k=='סה"כ')); put(r0,2,sum(1 for r in reg if f(r)),bold=(k=='סה"כ')); put(r0,3,sum(1 for r in reg if f(r) and r['date'] and dt.datetime(r['date'].year,r['date'].month,r['date'].day)>=CUT),bold=(k=='סה"כ'))
+    r0+=1; bb=(k=='סה"כ'); f=(lambda r: True) if bb else (lambda r,k=k: r['outc']==k)
+    put(r0,1,k,bold=bb)
+    for base,c0 in ((reg,2),([r for r in reg if after(r)],5)):
+        sel=[r for r in base if f(r)]
+        put(r0,c0,len(sel),bold=bb); put(r0,c0+1,sum(1 for r in sel if r['extra']=='X'),bold=bb); put(r0,c0+2,sum(1 for r in sel if r['mon']=='X' and r['extra']!='X'),bold=bb,fill=VF['שגיאה'])
 r0+=1; put(r0,1,"'עבר אוטומטית' = חשבונית ב-GRPO_DET · 'חשבונית ידנית' = חשבונית בדוח הספק בלבד · 'נדחה' = דוח ספק 'נדחה' או סטטוס 01/02/03/06 אצלנו"); r0+=1
 line("עם חשבונית לוגיסטית (דוח ספק)", lambda r:bool(r['r_inv'])); line("שולמו (דוח ספק)", lambda r:r['r_invst']=='שולמה'); line("נדחו (דוח ספק 'נדחה' או סטטוס 01/02/03/06)", lambda r:r['r_setst']=='נדחה' or r['our'][:2] in ('01','02','03','06'))
 line("בוטלו / סטורנו", lambda r:r['our_rev']=='X' or r['r_invst'] in ('בוטלה','נמחק')); line("עברו אוטומטית (חשבונית ב-GRPO_DET)", lambda r:bool(r['g_belnr']))
@@ -124,7 +128,7 @@ for why,n in C(r['why'].split(';')[0].strip() for r in sus).most_common(): put(r
 r0+=1; put(r0,1,"ציר הזמן",bold=True,size=11); r0+=1
 for t in ["עד 14.04.2026 - תקרה 50,000; סטים 10K–50K סומנו MONITOR כחוק","15.04.2026 - עדכון: סטים מעל 10K מסומנים EXTRA. התקלה: חלקם סומנו MONITOR","01.12.2026 - תיקון התקלה. מאז: אפס MONITOR מעל 10K"]:
     put(r0,1,t); r0+=1
-for i,w in enumerate([58,12,16,24,24],1): ws.column_dimensions[get_column_letter(i)].width=w
+for i,w in enumerate([58,14,16,24,24,16,22],1): ws.column_dimensions[get_column_letter(i)].width=w
 # ---- sheet 2: data ----
 ws2=wb.create_sheet("נתונים"); ws2.sheet_view.rightToLeft=True
 cols=[("סט",'q',11),("מסלול",'track',22),("סיבת החשד",'why',44),("תוצאה",'res',10),("הסבר התוצאה",'expl',40),("תוצאת המסלול",'outc',14),
