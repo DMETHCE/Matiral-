@@ -23,19 +23,22 @@
 
 ## מה בנוי היום (ענף `claude/analyze-create-cds-k48pte`)
 
+שלושה אובייקטים חדשים בלבד; הקיימים (`/ILG/IMMGreenTrack`, `IMMGpQmmaStatus`,
+`IMMGpClearing`, Cube, Alp) לא נגעו בהם ונשארים כרפרנס עד שהחדש מאומת:
+
 ```
-/ILG/I_GreenPathSet        /ILG/MM_GRPO_DET   -- בסיס: הסט
-/ILG/I_NotifPaymentInvoice /ILG/PM_NOTIF_BP   -- בסיס: חשבונית לתשלום על ההודעה
-/ILG/I_NotifPurchaseOrder  /ILG/PM_NOTIF_PO   -- בסיס: הזמנות הסט
-/ILG/IMMGpPoDocs           I_PurchaseOrderHistoryAPI01  -- טובין/חשבונית מהיסטוריית ההזמנה
-/ILG/IMMGpQmmaStatus       I_QltyNotificationActivity   -- קודי 50/60/70/80 (ZPU)
-/ILG/IMMGpClearing         I_JournalEntryItem           -- תשלום בפועל (סילוק '2%')
-/ILG/IMMGpSetDocs          GreenPathSet + NotifPaymentInvoice + PoDocs -- מסמכי המשך מוכרעים
-/ILG/IMMGreenStatus        SetDocs + I_SupplierInvoiceAPI01 + I_JournalEntry x2
-                           + I_ReversalReasonText + Clearing + Status -- עץ ההחלטות
+/ILG/IMMGpSetFacts    /ILG/MM_GRPO_DET + I_QltyNotificationActivity + /ILG/PM_NOTIF_PO
+                      + I_PurchaseOrderHistoryAPI01      -- קודי 50/60/70/80 + טובין/חשבונית מההזמנה, שורה לסט
+/ILG/IMMGpPayment     I_JournalEntryItem                 -- תשלום בפועל (סילוק '2%'), לפי מסמך פיננסי
+/ILG/IMMGreenStatus   SetFacts + /ILG/PM_NOTIF_BP + I_SupplierInvoiceAPI01 + I_JournalEntry x2
+                      + I_ReversalReasonText + GpPayment -- הכרעת מסמכי המשך + עץ ההחלטות, אסוציאציות
 ```
 
-סדר אקטיבציה ב-ADT, הממצאים והפערים: `docs/cds/VDM_handoff.md`.
+שכבות הביניים שאוחדו (`I_GreenPathSet`, `I_NotifPaymentInvoice`, `I_NotifPurchaseOrder`,
+`IMMGpPoDocs`, `IMMGpSetDocs`, `IMMGpQmmaStatus2`) שמורות ב-`src/cds/_reference_vdm/` —
+רפרנס בלבד, לא ליצור במערכת.
+
+ניתוח הנתונים (06.12.2026): `docs/analysis/ניתוח_מסלול_ירוק_12-2026.xlsx`.
 
 ## איך ממשיכים (לכל סשן)
 
